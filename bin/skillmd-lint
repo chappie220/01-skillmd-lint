@@ -1,0 +1,30 @@
+#!/bin/sh
+# skillmd-lint -- validate SKILL.md frontmatter before shipping a skill.
+# POSIX sh compatible: works when invoked as `sh bin/skillmd-lint` or `./bin/skillmd-lint`.
+set -u
+case "$0" in
+  */*) bin_dir=$(dirname "$0") ;;
+  *)   bin_dir=. ;;
+esac
+if [ "$#" -eq 0 ]; then
+  printf 'usage: skillmd-lint SKILL.md [SKILL.md ...]\n' >&2
+  printf 'exit 0 = all valid, 1 = lint errors found, 2 = usage error\n' >&2
+  exit 2
+fi
+status=0
+for f in "$@"; do
+  if [ ! -f "$f" ]; then
+    printf '%s: E099 cannot read file\n' "$f" >&2
+    status=1
+    continue
+  fi
+  out=$(mawk -v file="$f" -f "$bin_dir/lint.awk" "$f")
+  code=$?
+  if [ "$code" -eq 0 ]; then
+    printf '%s: ok\n' "$f"
+  else
+    printf '%s\n' "$out"
+    status=1
+  fi
+done
+exit "$status"
